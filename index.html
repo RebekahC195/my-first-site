@@ -1,9 +1,1041 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>Hello World</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScaleTrak — Scale House &amp; Batching Demo</title>
+<meta name="claude:search" content="Sales-demo site for ScaleTrak, a truck-scale and batching control system for quarries, asphalt plants and ready-mix yards. A live interactive scale house: a digital weight readout with a traffic-light gate, a recipe batching panel with animated bins filling to target weight, and a ticket calculator that prints a weigh ticket and logs it to a ticket history table. Dark industrial dashboard look with amber and steel-blue accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* layout: hero -> feature grid -> live demo console (3-pane) -> ticket log -> footer */
+    --bg:#0a1322;
+    --bg-raised:#101d33;
+    --bg-card:#132340;
+    --bg-card-2:#0d1a2e;
+    --line:#223454;
+    --line-soft:#1a2a47;
+    --ink:#e9eef7;
+    --ink-dim:#aab8d1;
+    --ink-faint:#7488a8;
+    --steel:#5b84b8;
+    --steel-bright:#8fb3e6;
+    --amber:#e3a826;
+    --amber-dim:#8a6414;
+    --red:#e4495b;
+    --red-dim:#7a2430;
+    --green:#3ecf7e;
+    --green-dim:#1d6a43;
+    --font-display:'Sora', sans-serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+    color-scheme: dark;
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1100px 600px at 15% -10%, #16284a 0%, transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, #1a2340 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--font-body);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{font-family:var(--font-display); text-wrap:balance; letter-spacing:-0.01em;}
+  .mono{font-family:var(--font-mono); font-variant-numeric:tabular-nums;}
+  a{color:inherit;}
+  img{max-width:100%;}
+  ::selection{background:var(--steel); color:#06111f;}
+</style>
 </head>
 <body>
-<h1>Hello, world! This is Rebekah's site.</h1>
+
+<!-- ============== NAV ============== -->
+<style>
+  .nav{position:sticky; top:0; z-index:50; display:flex; align-items:center; justify-content:space-between;
+       padding:14px clamp(16px,4vw,48px); background:rgba(10,19,34,0.86); backdrop-filter:blur(10px);
+       border-bottom:1px solid var(--line-soft);}
+  .brand{display:flex; align-items:center; gap:10px; font-family:var(--font-display); font-weight:700; font-size:1.15rem;}
+  .brand-mark{width:30px; height:30px; border-radius:8px; background:linear-gradient(140deg,var(--steel),#2c4873);
+              display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 1px #2c4873, 0 4px 14px -4px #0008;}
+  .brand-mark svg{width:16px; height:16px;}
+  .nav-links{display:flex; gap:28px; font-size:0.92rem; color:var(--ink-dim);}
+  .nav-links a{text-decoration:none; transition:color .15s;}
+  .nav-links a:hover{color:var(--ink);}
+  .nav-cta{display:flex; align-items:center; gap:14px;}
+  .btn{display:inline-flex; align-items:center; gap:8px; font-family:var(--font-body); font-weight:600; font-size:0.88rem;
+       padding:9px 18px; border-radius:9px; border:1px solid transparent; cursor:pointer; text-decoration:none;
+       transition:transform .12s ease, box-shadow .12s ease, background .12s ease; white-space:nowrap;}
+  .btn:active{transform:translateY(1px);}
+  .btn-amber{background:linear-gradient(180deg,#f0ba3c,var(--amber)); color:#241a04; box-shadow:0 4px 16px -6px #e3a82666;}
+  .btn-amber:hover{box-shadow:0 6px 20px -6px #e3a82699;}
+  .btn-ghost{background:var(--bg-card); border-color:var(--line); color:var(--ink);}
+  .btn-ghost:hover{border-color:var(--steel);}
+  @media (max-width:820px){ .nav-links{display:none;} }
+</style>
+<nav class="nav">
+  <div class="brand">
+    <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18h16M7 18V9l3-5h4l3 5v9" stroke="#eaf1ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="18" r="1.4" fill="#eaf1ff"/></svg></span>
+    ScaleTrak
+  </div>
+  <div class="nav-links">
+    <a href="#overview">Overview</a>
+    <a href="#console">Live demo</a>
+    <a href="#tickets">Tickets</a>
+    <a href="#faq">FAQ</a>
+  </div>
+  <div class="nav-cta">
+    <a class="btn btn-ghost" href="#console">Watch it run</a>
+    <a class="btn btn-amber" href="#console">Try the live demo →</a>
+  </div>
+</nav>
+
+<!-- ============== HERO ============== -->
+<style>
+  .hero{padding:clamp(56px,9vw,100px) clamp(16px,4vw,48px) clamp(40px,6vw,64px); max-width:1180px; margin:0 auto;}
+  .eyebrow{display:inline-flex; align-items:center; gap:8px; font-size:0.78rem; font-weight:600; letter-spacing:0.06em;
+           text-transform:uppercase; color:var(--amber); background:#2a2008; border:1px solid var(--amber-dim);
+           padding:6px 12px; border-radius:999px; margin-bottom:22px;}
+  .eyebrow .dot{width:6px; height:6px; border-radius:50%; background:var(--green); box-shadow:0 0 0 3px #3ecf7e30;}
+  .hero h1{font-size:clamp(2.1rem,4.6vw,3.6rem); font-weight:800; line-height:1.07; margin:0 0 20px; max-width:16ch;}
+  .hero h1 em{font-style:normal; color:var(--amber);}
+  .hero p{font-size:1.1rem; color:var(--ink-dim); max-width:56ch; margin:0 0 32px;}
+  .hero-actions{display:flex; gap:14px; flex-wrap:wrap; margin-bottom:56px;}
+  .btn-lg{padding:13px 24px; font-size:0.95rem; border-radius:11px;}
+  .stat-row{display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--line-soft);
+            border:1px solid var(--line-soft); border-radius:14px; overflow:hidden;}
+  .stat{background:var(--bg-card-2); padding:20px 18px;}
+  .stat .num{font-family:var(--font-mono); font-size:1.7rem; font-weight:600; color:var(--steel-bright);}
+  .stat .lbl{font-size:0.8rem; color:var(--ink-faint); margin-top:4px;}
+  @media (max-width:720px){ .stat-row{grid-template-columns:repeat(2,1fr);} }
+</style>
+<header class="hero" id="overview">
+  <span class="eyebrow"><span class="dot"></span> Live product walkthrough — no install required</span>
+  <h1>Run your scale house like it's <em>already automated.</em></h1>
+  <p>ScaleTrak puts the truck scale, the batch recipe, and the weigh ticket on one screen — so your gate crew spends less time on paperwork and more time moving trucks. Built for quarries, asphalt plants, and ready-mix yards.</p>
+  <div class="hero-actions">
+    <a class="btn btn-amber btn-lg" href="#console">Open the live scale console →</a>
+    <a class="btn btn-ghost btn-lg" href="#tickets">See a sample weigh ticket</a>
+  </div>
+  <div class="stat-row">
+    <div class="stat"><div class="num">41s</div><div class="lbl">avg. time per ticket</div></div>
+    <div class="stat"><div class="num">99.98%</div><div class="lbl">scale uptime</div></div>
+    <div class="stat"><div class="num">2,100+</div><div class="lbl">tickets weighed / week, typical yard</div></div>
+    <div class="stat"><div class="num">0</div><div class="lbl">paper tickets lost this quarter</div></div>
+  </div>
+</header>
+<!-- ============== FEATURE GRID ============== -->
+<style>
+  .section-head{max-width:1180px; margin:0 auto; padding:0 clamp(16px,4vw,48px); margin-bottom:28px;}
+  .section-head .kicker{font-size:0.8rem; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:var(--steel-bright); margin-bottom:8px;}
+  .section-head h2{font-size:clamp(1.5rem,2.6vw,2rem); margin:0 0 8px;}
+  .section-head p{color:var(--ink-dim); max-width:60ch; margin:0;}
+  .features{max-width:1180px; margin:0 auto 90px; padding:0 clamp(16px,4vw,48px);
+             display:grid; grid-template-columns:repeat(4,1fr); gap:16px;}
+  .feature{background:var(--bg-card); border:1px solid var(--line); border-radius:14px; padding:22px 20px;}
+  .feature .ic{width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; margin-bottom:16px;}
+  .feature h3{font-size:1.02rem; margin:0 0 8px;}
+  .feature p{font-size:0.88rem; color:var(--ink-dim); margin:0;}
+  @media (max-width:980px){ .features{grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:560px){ .features{grid-template-columns:1fr;} }
+</style>
+<div class="section-head">
+  <div class="kicker">What's on the screen</div>
+  <h2>Four jobs, one console</h2>
+  <p>Everything below the fold is the actual demo — drive a truck onto the scale, start a batch, and print a ticket.</p>
+</div>
+<section class="features">
+  <div class="feature">
+    <div class="ic" style="background:#1c2d4c; color:var(--steel-bright);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 20h18M5 20V9l2-2h10l2 2v11M9 20v-6h6v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <h3>Live scale reading</h3>
+    <p>A real-time weight readout with motion detection, zero/tare controls, and a gate light that drivers can see from the cab.</p>
+  </div>
+  <div class="feature">
+    <div class="ic" style="background:#2a2008; color:var(--amber);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 4h16v6H4zM4 14h7v6H4zM13 14h7v6h-7z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    </div>
+    <h3>Recipe-driven batching</h3>
+    <p>Pick a mix, and every bin fills to its target weight with a visible tolerance band — no guessing when a batch is clean.</p>
+  </div>
+  <div class="feature">
+    <div class="ic" style="background:#1f2f22; color:var(--green);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 3h9l5 5v13H6z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12h6M9 16h6M9 8h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </div>
+    <h3>Tickets that write themselves</h3>
+    <p>Net weight, price per ton, mileage, and tax roll up automatically into a printable, certified weigh ticket.</p>
+  </div>
+  <div class="feature">
+    <div class="ic" style="background:#33202a; color:var(--red);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </div>
+    <h3>Full ticket history</h3>
+    <p>Every truck that crosses the scale lands in a searchable log — vehicle, product, weight, and total, time-stamped.</p>
+  </div>
+</section>
+
+<!-- ============== LIVE CONSOLE ============== -->
+<style>
+  .console-wrap{max-width:1280px; margin:0 auto 32px; padding:0 clamp(16px,4vw,48px);}
+  .console{background:linear-gradient(180deg,var(--bg-raised),var(--bg-card-2)); border:1px solid var(--line);
+            border-radius:20px; padding:clamp(16px,2.4vw,28px); box-shadow:0 30px 60px -30px #000a;}
+  .console-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:10px;}
+  .console-title{display:flex; align-items:center; gap:10px; font-family:var(--font-display); font-weight:700; font-size:1.1rem;}
+  .pulse{width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 0 0 #3ecf7e80; animation:pulse 2s infinite;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 #3ecf7e70;}70%{box-shadow:0 0 0 8px #3ecf7e00;}100%{box-shadow:0 0 0 0 #3ecf7e00;}}
+  .console-sub{font-size:0.82rem; color:var(--ink-faint);}
+
+  .grid4{display:grid; grid-template-columns:280px 1fr 300px 270px; gap:16px; align-items:start;}
+  @media (max-width:1480px){ .grid4{grid-template-columns:280px 1fr 300px; } .crew-col{grid-column:1/-1;} }
+  @media (max-width:1080px){ .grid4{grid-template-columns:1fr; } .crew-col{grid-column:auto;} }
+
+  .panel{background:var(--bg-card); border:1px solid var(--line); border-radius:16px; padding:18px;}
+  .panel h4{margin:0 0 14px; font-size:0.78rem; font-weight:700; letter-spacing:0.07em; text-transform:uppercase; color:var(--ink-faint);}
+
+  /* --- Scale panel --- */
+  .scale-stack{display:flex; flex-direction:column; align-items:center; gap:14px;}
+  .stoplight{display:flex; flex-direction:column; gap:8px; background:#060c17; border:1px solid #1c2c48; border-radius:14px; padding:10px; width:52px;}
+  .lamp{width:32px; height:32px; border-radius:50%; margin:0 auto; background:#1a1a1a; opacity:.35; transition:all .25s;}
+  .lamp.red.on{background:radial-gradient(circle at 35% 30%, #ff8d8d, var(--red)); opacity:1; box-shadow:0 0 18px 4px #e4495b99;}
+  .lamp.amber.on{background:radial-gradient(circle at 35% 30%, #ffe08f, var(--amber)); opacity:1; box-shadow:0 0 18px 4px #e3a82699;}
+  .lamp.green.on{background:radial-gradient(circle at 35% 30%, #a6ffcf, var(--green)); opacity:1; box-shadow:0 0 18px 4px #3ecf7e99;}
+
+  .readout{width:100%; background:#040a14; border:1px solid #1c2c48; border-radius:12px; padding:16px 10px; text-align:center;}
+  .readout .lb{font-family:var(--font-mono); font-size:clamp(2rem,4vw,2.5rem); font-weight:700; color:#ffce54; letter-spacing:0.02em;
+               text-shadow:0 0 18px #ffce5455;}
+  .readout .unit{font-family:var(--font-mono); font-size:0.8rem; color:var(--ink-faint); margin-top:2px;}
+  .status-pill{display:inline-flex; align-items:center; gap:6px; font-size:0.72rem; font-weight:700; letter-spacing:0.04em;
+               text-transform:uppercase; padding:4px 10px; border-radius:999px; margin-top:10px;}
+  .status-pill.stable{background:#17351f; color:var(--green); border:1px solid var(--green-dim);}
+  .status-pill.motion{background:#3a2a10; color:var(--amber); border:1px solid var(--amber-dim);}
+
+  .field{margin-bottom:12px;}
+  .field label{display:block; font-size:0.74rem; color:var(--ink-faint); margin-bottom:5px;}
+  select,input[type=number],input[type=text]{
+    width:100%; background:#0a1627; border:1px solid var(--line); color:var(--ink); border-radius:8px;
+    padding:9px 10px; font-family:var(--font-body); font-size:0.86rem;
+  }
+  select:focus,input:focus{outline:2px solid var(--steel); outline-offset:1px;}
+  .btn-row{display:flex; gap:8px; flex-wrap:wrap;}
+  .btn-sm{padding:8px 12px; font-size:0.82rem; border-radius:8px;}
+  .btn-steel{background:linear-gradient(180deg,#6f97c9,var(--steel)); color:#06111f;}
+  .btn-red{background:linear-gradient(180deg,#ef7484,var(--red)); color:#2a0509;}
+  .btn-outline{background:transparent; border:1px solid var(--line); color:var(--ink-dim);}
+  .btn-outline:hover{border-color:var(--steel); color:var(--ink);}
+  .btn[disabled]{opacity:.45; cursor:not-allowed;}
+
+  /* --- Batch panel --- */
+  .bin-list{display:flex; flex-direction:column; gap:12px;}
+  .bin{background:var(--bg-card-2); border:1px solid var(--line-soft); border-radius:10px; padding:12px 14px;}
+  .bin-top{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;}
+  .bin-top .name{font-size:0.86rem; font-weight:600;}
+  .bin-top .target{font-family:var(--font-mono); font-size:0.78rem; color:var(--ink-faint);}
+  .bin-bar{position:relative; height:16px; background:#08121f; border-radius:999px; overflow:hidden; border:1px solid var(--line-soft);}
+  .bin-fill{position:absolute; inset:0 auto 0 0; width:0%; border-radius:999px; background:linear-gradient(90deg,#4c729f,var(--steel-bright));
+            transition:width .18s linear;}
+  .bin-fill.ok{background:linear-gradient(90deg,#1d6a43,var(--green));}
+  .bin-tol{position:absolute; top:0; bottom:0; width:6%; background:#3ecf7e22; border-left:1px dashed #3ecf7e88; border-right:1px dashed #3ecf7e88;}
+  .bin-readout{display:flex; justify-content:space-between; margin-top:6px; font-family:var(--font-mono); font-size:0.76rem; color:var(--ink-faint);}
+  .bin.active{border-color:var(--steel);}
+  .bin.done .name::after{content:" ✓"; color:var(--green);}
+
+  .batch-progress-wrap{margin-top:14px;}
+  .batch-progress-bar{height:6px; background:#0a1627; border-radius:999px; overflow:hidden; margin-top:6px;}
+  .batch-progress-fill{height:100%; width:0%; background:linear-gradient(90deg,var(--amber),var(--green)); transition:width .2s linear;}
+
+  /* --- Ticket panel --- */
+  .ticket-line{display:flex; justify-content:space-between; font-size:0.86rem; padding:7px 0; border-bottom:1px dashed var(--line-soft);}
+  .ticket-line span:first-child{color:var(--ink-dim);}
+  .ticket-line span:last-child{font-family:var(--font-mono); font-weight:600;}
+  .ticket-total{display:flex; justify-content:space-between; font-size:1.05rem; font-weight:700; padding-top:10px; margin-top:4px;}
+  .ticket-total span:last-child{font-family:var(--font-mono); color:var(--amber);}
+
+  /* --- Crew panel --- */
+  .crew-col{display:flex; flex-direction:column; gap:14px;}
+  .stat-mini-row{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
+  .stat-mini{background:var(--bg-card-2); border:1px solid var(--line-soft); border-radius:10px; padding:10px 8px; text-align:center;}
+  .stat-mini .v{font-family:var(--font-mono); font-size:1.05rem; font-weight:700; color:var(--steel-bright);}
+  .stat-mini .k{font-size:0.66rem; color:var(--ink-faint); margin-top:2px; text-transform:uppercase; letter-spacing:0.04em;}
+
+  .crew-card{display:flex; gap:10px; background:var(--bg-card-2); border:1px solid var(--line-soft); border-radius:12px; padding:10px;}
+  .crew-avatar{flex:none; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+               border:2px solid #0008; box-shadow:0 0 0 2px #ffffff14 inset;}
+  .crew-body{min-width:0;}
+  .crew-name{font-size:0.82rem; font-weight:700; display:flex; align-items:baseline; gap:6px;}
+  .crew-role{font-size:0.68rem; color:var(--ink-faint); margin-bottom:4px;}
+  .crew-bubble{font-size:0.78rem; color:var(--ink-dim); background:#0a1627; border:1px solid var(--line-soft); border-radius:8px;
+               padding:6px 9px; transition:background .25s, border-color .25s;}
+  .crew-bubble.flash{background:#1a2c21; border-color:var(--green-dim);}
+
+  .queue-list{display:flex; flex-direction:column; gap:6px;}
+  .queue-item{display:flex; justify-content:space-between; align-items:center; gap:8px; background:var(--bg-card-2);
+              border:1px solid var(--line-soft); border-radius:9px; padding:7px 10px; font-size:0.78rem; cursor:pointer;
+              transition:border-color .15s;}
+  .queue-item:hover{border-color:var(--amber);}
+  .queue-item .qname{font-weight:600;}
+  .queue-item .qmeta{color:var(--ink-faint); font-size:0.7rem; font-family:var(--font-mono);}
+  .queue-empty{font-size:0.78rem; color:var(--ink-faint); font-style:italic; padding:6px 2px;}
+
+  .chatter-log{display:flex; flex-direction:column; gap:5px; max-height:150px; overflow-y:auto; font-size:0.74rem;}
+  .chatter-log div{color:var(--ink-faint); border-bottom:1px dashed var(--line-soft); padding-bottom:4px;}
+  .chatter-log b{color:var(--ink-dim);}
+  .chatter-log span.ts{font-family:var(--font-mono); color:#5b84b8; opacity:.7; margin-right:5px;}
+  .btn-full{width:100%; justify-content:center;}
+</style>
+
+<div class="console-wrap" id="console">
+  <div class="console">
+    <div class="console-top">
+      <div class="console-title"><span class="pulse" id="consolePulse"></span> Scale House — Lane 1 <span style="color:var(--ink-faint); font-weight:500; font-size:0.85rem;">· demo data</span></div>
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <div class="console-sub" id="consoleSub">Everything here is simulated. Drive a truck in, start a batch, print a ticket — or go live and watch it run itself.</div>
+        <button class="btn btn-amber btn-sm" id="btnLive">▶ Go live</button>
+      </div>
+    </div>
+
+    <div class="grid4">
+
+      <!-- SCALE PANEL -->
+      <div class="panel">
+        <h4>Truck scale</h4>
+        <div class="scale-stack">
+          <div class="stoplight">
+            <div class="lamp red" id="lampRed"></div>
+            <div class="lamp amber" id="lampAmber"></div>
+            <div class="lamp green" id="lampGreen"></div>
+          </div>
+          <div class="readout">
+            <div class="lb mono" id="weightReadout">0</div>
+            <div class="unit">LB — GROSS VEHICLE WEIGHT</div>
+            <span class="status-pill stable" id="scaleStatus">● Stable</span>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:16px;">
+          <label for="vehicleSelect">Vehicle on scale</label>
+          <select id="vehicleSelect">
+            <option value="none">— none —</option>
+            <option value="T-114">T-114 · Tandem dump, tare 19,400 lb</option>
+            <option value="T-203">T-203 · Tri-axle, tare 24,850 lb</option>
+            <option value="T-087">T-087 · Mixer truck, tare 31,200 lb</option>
+          </select>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-steel btn-sm" id="btnDriveIn">Drive truck in</button>
+          <button class="btn btn-outline btn-sm" id="btnZero">Zero scale</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px;">
+          <button class="btn btn-red btn-sm" id="btnDriveOut" disabled>Drive truck out →</button>
+        </div>
+      </div>
+
+      <!-- BATCHING PANEL -->
+      <div class="panel">
+        <h4>Recipe &amp; bin batching</h4>
+        <div class="field">
+          <label for="recipeSelect">Active recipe</label>
+          <select id="recipeSelect">
+            <option value="agg21a">VDOT 21A Dense Aggregate</option>
+            <option value="asphalt">Asphalt Base Mix, 12.5mm</option>
+            <option value="readymix">3000 PSI Ready-Mix Concrete</option>
+          </select>
+        </div>
+        <div class="bin-list" id="binList"></div>
+        <div class="batch-progress-wrap">
+          <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:var(--ink-faint);">
+            <span>Batch progress</span><span id="batchPct" class="mono">0%</span>
+          </div>
+          <div class="batch-progress-bar"><div class="batch-progress-fill" id="batchProgressFill"></div></div>
+        </div>
+        <div class="btn-row" style="margin-top:14px;">
+          <button class="btn btn-amber btn-sm" id="btnStartBatch">Start batch</button>
+          <button class="btn btn-outline btn-sm" id="btnResetBatch">Reset</button>
+        </div>
+      </div>
+
+      <!-- TICKET PANEL -->
+      <div class="panel">
+        <h4>Weigh ticket</h4>
+        <div class="field">
+          <label for="priceInput">Price per ton ($)</label>
+          <input type="number" id="priceInput" value="14.75" step="0.25" min="0">
+        </div>
+        <div class="field">
+          <label for="mileInput">Haul distance (mi)</label>
+          <input type="number" id="mileInput" value="8" step="1" min="0">
+        </div>
+
+        <div class="ticket-line"><span>Gross weight</span><span id="tGross" class="mono">0 lb</span></div>
+        <div class="ticket-line"><span>Tare weight</span><span id="tTare" class="mono">0 lb</span></div>
+        <div class="ticket-line"><span>Net weight</span><span id="tNet" class="mono">0 lb / 0.00 t</span></div>
+        <div class="ticket-line"><span>Material cost</span><span id="tMaterial" class="mono">$0.00</span></div>
+        <div class="ticket-line"><span>Mileage (@ $0.65/mi)</span><span id="tMileage" class="mono">$0.00</span></div>
+        <div class="ticket-line"><span>Tax (6.75%)</span><span id="tTax" class="mono">$0.00</span></div>
+        <div class="ticket-total"><span>Total due</span><span id="tTotal" class="mono">$0.00</span></div>
+
+        <div class="btn-row" style="margin-top:14px;">
+          <button class="btn btn-amber btn-sm" id="btnPrint">Print ticket</button>
+        </div>
+      </div>
+
+      <!-- CREW / EXTRAS PANEL -->
+      <div class="panel crew-col">
+        <h4>Scale house crew <span style="font-weight:400; text-transform:none; letter-spacing:0; color:var(--ink-faint);">· radio chatter</span></h4>
+
+        <div class="stat-mini-row">
+          <div class="stat-mini"><div class="v mono" id="statTickets">0</div><div class="k">Tickets</div></div>
+          <div class="stat-mini"><div class="v mono" id="statTons">0.0</div><div class="k">Tons today</div></div>
+          <div class="stat-mini"><div class="v mono" id="statRev">$0</div><div class="k">Revenue</div></div>
+        </div>
+
+        <div id="crewCards" style="display:flex; flex-direction:column; gap:8px; margin:14px 0;"></div>
+        <h4 style="margin-top:4px;">Truck queue</h4>
+        <div class="queue-list" id="queueList"></div>
+
+        <button class="btn btn-outline btn-sm btn-full" id="btnRadioCheck" style="margin-top:12px;">📻 Radio check</button>
+
+        <h4 style="margin-top:14px;">Chatter log</h4>
+        <div class="chatter-log" id="chatterLog"><div style="font-style:italic;">Quiet on the yard…</div></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ============== TICKET LOG ============== -->
+<style>
+  .log-wrap{max-width:1280px; margin:0 auto 90px; padding:0 clamp(16px,4vw,48px);}
+  .log-card{background:var(--bg-card); border:1px solid var(--line); border-radius:16px; overflow:hidden;}
+  .log-head{display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid var(--line-soft);}
+  .log-head h3{margin:0; font-size:1rem;}
+  table{width:100%; border-collapse:collapse; font-size:0.86rem;}
+  thead th{text-align:left; font-size:0.72rem; letter-spacing:0.05em; text-transform:uppercase; color:var(--ink-faint);
+           padding:10px 20px; border-bottom:1px solid var(--line-soft); font-weight:600;}
+  tbody td{padding:12px 20px; border-bottom:1px solid var(--line-soft); color:var(--ink-dim);}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:#0f1c33;}
+  td.mono{color:var(--ink);}
+  .chip{display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:700; padding:3px 9px; border-radius:999px;}
+  .chip.out{background:#17351f; color:var(--green);}
+  .table-scroll{overflow-x:auto;}
+  .empty-row td{text-align:center; color:var(--ink-faint); padding:28px 20px; font-style:italic;}
+</style>
+<section class="log-wrap" id="tickets">
+  <div class="log-card">
+    <div class="log-head">
+      <h3>Recent tickets</h3>
+      <span style="font-size:0.78rem; color:var(--ink-faint);" id="ticketCount">0 tickets this session</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>Ticket #</th><th>Vehicle</th><th>Recipe / Product</th><th>Net weight</th><th>Total</th><th>Time</th><th>Status</th></tr>
+        </thead>
+        <tbody id="ticketLog">
+          <tr class="empty-row"><td colspan="7">No tickets yet — print one from the console above.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============== FAQ ============== -->
+<style>
+  .faq-wrap{max-width:860px; margin:0 auto 100px; padding:0 clamp(16px,4vw,48px);}
+  .faq-item{border-bottom:1px solid var(--line-soft); padding:18px 0;}
+  .faq-item summary{cursor:pointer; font-weight:600; list-style:none; display:flex; justify-content:space-between; align-items:center;}
+  .faq-item summary::-webkit-details-marker{display:none;}
+  .faq-item summary::after{content:'+'; font-size:1.3rem; color:var(--ink-faint); font-weight:400;}
+  .faq-item[open] summary::after{content:'–';}
+  .faq-item p{color:var(--ink-dim); margin:10px 0 0; font-size:0.92rem;}
+</style>
+<section class="faq-wrap" id="faq">
+  <div class="section-head" style="padding:0; margin-bottom:18px;"><h2>Questions we get on the first call</h2></div>
+  <details class="faq-item" open>
+    <summary>Does this need to run next to the actual scale indicator?</summary>
+    <p>In production, yes — ScaleTrak reads from your scale head over serial or TCP, same as this demo's simulated feed. This page is a stand-in for that live connection so you can see the workflow without hardware on hand.</p>
+  </details>
+  <details class="faq-item">
+    <summary>Can recipes change per customer or per job?</summary>
+    <p>Each recipe is just a named set of bins and target weights — swap it per load, save new ones, or lock a station to one mix for the day.</p>
+  </details>
+  <details class="faq-item">
+    <summary>What happens if a bin overshoots its target?</summary>
+    <p>The fill bar turns red past tolerance in the full product, and the batch flags for review before a ticket can print — this demo keeps every batch in range to show the happy path.</p>
+  </details>
+</section>
+
+<!-- ============== FOOTER ============== -->
+<style>
+  footer{border-top:1px solid var(--line-soft); padding:26px clamp(16px,4vw,48px); display:flex; justify-content:space-between;
+         align-items:center; flex-wrap:wrap; gap:10px; color:var(--ink-faint); font-size:0.82rem; max-width:1280px; margin:0 auto;}
+</style>
+<footer>
+  <span>ScaleTrak demo — interactive product walkthrough. All weights, tickets and names on this page are sample data.</span>
+  <span>Scale house software for quarries, asphalt plants &amp; ready-mix yards</span>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Data ----------
+  const vehicles = {
+    "T-114": { tare: 19400, label: "T-114 · Tandem dump" },
+    "T-203": { tare: 24850, label: "T-203 · Tri-axle" },
+    "T-087": { tare: 31200, label: "T-087 · Mixer truck" }
+  };
+
+  const recipes = {
+    agg21a: { name: "VDOT 21A Dense Aggregate", bins: [
+      { name: "Bin 1 — #57 Stone", target: 9200 },
+      { name: "Bin 2 — Washed Sand", target: 5400 },
+      { name: "Bin 3 — Screenings", target: 2600 }
+    ]},
+    asphalt: { name: "Asphalt Base Mix, 12.5mm", bins: [
+      { name: "Bin 1 — Coarse Aggregate", target: 10800 },
+      { name: "Bin 2 — Fine Aggregate", target: 4200 },
+      { name: "Bin 3 — Liquid AC", target: 820 }
+    ]},
+    readymix: { name: "3000 PSI Ready-Mix Concrete", bins: [
+      { name: "Bin 1 — Portland Cement", target: 2400 },
+      { name: "Bin 2 — Coarse Aggregate", target: 8600 },
+      { name: "Bin 3 — Sand", target: 5100 },
+      { name: "Bin 4 — Water", target: 1150 }
+    ]}
+  };
+
+  const TOLERANCE = 0.03; // ±3% counts as "in tolerance"
+  const MILE_RATE = 0.65;
+  const TAX_RATE = 0.0675;
+
+  // ---------- State ----------
+  let state = {
+    grossWeight: 0,
+    tareWeight: 0,
+    vehicleKey: "none",
+    scaleStable: true,
+    batchRunning: false,
+    batchTotal: 0,
+    ticketCount: 0
+  };
+
+  // ---------- Elements ----------
+  const el = (id) => document.getElementById(id);
+  const weightReadout = el("weightReadout");
+  const scaleStatus = el("scaleStatus");
+  const lampRed = el("lampRed"), lampAmber = el("lampAmber"), lampGreen = el("lampGreen");
+  const vehicleSelect = el("vehicleSelect");
+  const btnDriveIn = el("btnDriveIn"), btnDriveOut = el("btnDriveOut"), btnZero = el("btnZero");
+  const recipeSelect = el("recipeSelect");
+  const binList = el("binList");
+  const batchPct = el("batchPct"), batchProgressFill = el("batchProgressFill");
+  const btnStartBatch = el("btnStartBatch"), btnResetBatch = el("btnResetBatch");
+  const priceInput = el("priceInput"), mileInput = el("mileInput");
+  const tGross = el("tGross"), tTare = el("tTare"), tNet = el("tNet"),
+        tMaterial = el("tMaterial"), tMileage = el("tMileage"), tTax = el("tTax"), tTotal = el("tTotal");
+  const btnPrint = el("btnPrint");
+  const ticketLog = el("ticketLog");
+  const ticketCountLabel = el("ticketCount");
+
+  function fmtLb(n){ return Math.round(n).toLocaleString() + " lb"; }
+  function fmtUsd(n){ return "$" + n.toFixed(2); }
+
+  // ---------- Stoplight ----------
+  function setLight(color){
+    lampRed.classList.toggle("on", color === "red");
+    lampAmber.classList.toggle("on", color === "amber");
+    lampGreen.classList.toggle("on", color === "green");
+  }
+  setLight("red");
+
+  // ---------- Scale simulation ----------
+  let weightAnim = null;
+
+  function animateWeightTo(target, durationMs, onDone){
+    if (weightAnim) cancelAnimationFrame(weightAnim.raf);
+    const start = state.grossWeight;
+    const t0 = performance.now();
+    state.scaleStable = false;
+    scaleStatus.textContent = "● In motion";
+    scaleStatus.className = "status-pill motion";
+    setLight("amber");
+
+    function step(now){
+      const p = Math.min(1, (now - t0) / durationMs);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const noise = p < 1 ? (Math.random() - 0.5) * 40 : 0;
+      state.grossWeight = start + (target - start) * eased + noise;
+      weightReadout.textContent = Math.max(0, Math.round(state.grossWeight)).toLocaleString();
+      updateTicket();
+      if (p < 1){
+        weightAnim = { raf: requestAnimationFrame(step) };
+      } else {
+        state.grossWeight = target;
+        weightReadout.textContent = Math.round(target).toLocaleString();
+        state.scaleStable = true;
+        scaleStatus.textContent = "● Stable";
+        scaleStatus.className = "status-pill stable";
+        setLight(target > 0 ? "green" : "red");
+        updateTicket();
+        if (onDone) onDone();
+      }
+    }
+    weightAnim = { raf: requestAnimationFrame(step) };
+  }
+
+  btnDriveIn.addEventListener("click", () => {
+    const key = vehicleSelect.value;
+    if (key === "none"){
+      vehicleSelect.focus();
+      return;
+    }
+    state.vehicleKey = key;
+    state.tareWeight = vehicles[key].tare;
+    btnDriveIn.disabled = true;
+    btnDriveOut.disabled = true;
+    sayQuip("dez", dezDriveInLines(vehicles[key].label));
+    const target = state.tareWeight + (state.batchTotal || 0);
+    animateWeightTo(target, 1400, () => {
+      btnDriveOut.disabled = false;
+      btnDriveIn.disabled = false;
+      sayQuip("earl", earlStableLines());
+    });
+  });
+
+  btnDriveOut.addEventListener("click", () => {
+    btnDriveOut.disabled = true;
+    sayQuip("dez", dezDriveOutLines());
+    animateWeightTo(0, 900, () => {
+      state.vehicleKey = "none";
+      state.tareWeight = 0;
+      vehicleSelect.value = "none";
+      setLight("red");
+      updateTicket();
+      refillQueue();
+    });
+  });
+
+  btnZero.addEventListener("click", () => {
+    if (!state.scaleStable) return;
+    sayQuip("earl", earlZeroLines());
+    animateWeightTo(0, 500, () => { state.tareWeight = 0; });
+  });
+
+  // ---------- Batching ----------
+  let binState = [];
+
+  function buildBins(){
+    const recipeKey = recipeSelect.value;
+    const recipe = recipes[recipeKey];
+    binState = recipe.bins.map(b => ({ ...b, current: 0, done: false }));
+    renderBins();
+    state.batchTotal = 0;
+    batchPct.textContent = "0%";
+    batchProgressFill.style.width = "0%";
+    btnStartBatch.disabled = false;
+    btnStartBatch.textContent = "Start batch";
+  }
+
+  function renderBins(){
+    binList.innerHTML = "";
+    binState.forEach((b, i) => {
+      const pct = Math.min(100, (b.current / b.target) * 100);
+      const tolStart = (1 - TOLERANCE) * 100;
+      const div = document.createElement("div");
+      div.className = "bin" + (b.done ? " done" : "") + (b.active ? " active" : "");
+      div.innerHTML = `
+        <div class="bin-top">
+          <span class="name">${b.name}</span>
+          <span class="target mono">target ${b.target.toLocaleString()} lb</span>
+        </div>
+        <div class="bin-bar">
+          <div class="bin-tol" style="left:${tolStart}%;"></div>
+          <div class="bin-fill ${b.done ? 'ok' : ''}" style="width:${pct}%;"></div>
+        </div>
+        <div class="bin-readout">
+          <span>${Math.round(b.current).toLocaleString()} lb</span>
+          <span>${pct.toFixed(0)}%</span>
+        </div>
+      `;
+      binList.appendChild(div);
+    });
+  }
+
+  function runBatch(){
+    let binIndex = 0;
+
+    function fillNextBin(){
+      if (binIndex >= binState.length){
+        state.batchTotal = binState.reduce((sum, b) => sum + b.target, 0);
+        batchPct.textContent = "100%";
+        batchProgressFill.style.width = "100%";
+        btnStartBatch.textContent = "Batch complete";
+        state.batchRunning = false;
+        sayQuip("vee", veeDoneLines());
+        setTimeout(() => sayQuip("mochi", mochiBarkLines()), 500);
+        return;
+      }
+      const bin = binState[binIndex];
+      bin.active = true;
+      const duration = 1100 + Math.random() * 400;
+      const t0 = performance.now();
+
+      function step(now){
+        const p = Math.min(1, (now - t0) / duration);
+        bin.current = bin.target * (1 - Math.pow(1 - p, 2)) * (0.985 + Math.random() * 0.02);
+        if (p >= 1){
+          bin.current = bin.target;
+          bin.done = true;
+          bin.active = false;
+        }
+        renderBins();
+        state.batchTotal = binState.reduce((sum, b) => sum + b.current, 0);
+        const pct = Math.round((binIndex + p) / binState.length * 100);
+        batchPct.textContent = pct + "%";
+        batchProgressFill.style.width = pct + "%";
+        if (state.vehicleKey !== "none"){
+          state.grossWeight = state.tareWeight + state.batchTotal;
+          weightReadout.textContent = Math.round(state.grossWeight).toLocaleString();
+        }
+        updateTicket();
+        if (p < 1){
+          requestAnimationFrame(step);
+        } else {
+          sayQuip("vee", veeBinDoneLines(bin.name));
+          binIndex++;
+          setTimeout(fillNextBin, 180);
+        }
+      }
+      requestAnimationFrame(step);
+    }
+    fillNextBin();
+  }
+
+  btnStartBatch.addEventListener("click", () => {
+    if (state.batchRunning) return;
+    state.batchRunning = true;
+    btnStartBatch.disabled = true;
+    btnStartBatch.textContent = "Batching…";
+    sayQuip("vee", veeStartLines(recipes[recipeSelect.value].name));
+    runBatch();
+  });
+
+  btnResetBatch.addEventListener("click", () => { if (!state.batchRunning) buildBins(); });
+  recipeSelect.addEventListener("change", () => { if (!state.batchRunning) buildBins(); });
+
+  // ---------- Ticket calc ----------
+  function updateTicket(){
+    const gross = Math.max(0, state.grossWeight);
+    const tare = state.tareWeight;
+    const netLb = Math.max(0, gross - tare);
+    const netTon = netLb / 2000;
+    const price = parseFloat(priceInput.value) || 0;
+    const miles = parseFloat(mileInput.value) || 0;
+    const material = netTon * price;
+    const mileage = miles * MILE_RATE;
+    const tax = (material + mileage) * TAX_RATE;
+    const total = material + mileage + tax;
+
+    tGross.textContent = fmtLb(gross);
+    tTare.textContent = fmtLb(tare);
+    tNet.textContent = `${fmtLb(netLb)} / ${netTon.toFixed(2)} t`;
+    tMaterial.textContent = fmtUsd(material);
+    tMileage.textContent = fmtUsd(mileage);
+    tTax.textContent = fmtUsd(tax);
+    tTotal.textContent = fmtUsd(total);
+
+    return { gross, tare, netLb, netTon, material, mileage, tax, total };
+  }
+
+  priceInput.addEventListener("input", updateTicket);
+  mileInput.addEventListener("input", updateTicket);
+
+  btnPrint.addEventListener("click", () => {
+    const t = updateTicket();
+    if (t.netLb <= 0) { sayQuip("earl", ["Nothing on the scale to ticket yet, boss."]); return; }
+    state.ticketCount++;
+    const emptyRow = ticketLog.querySelector(".empty-row");
+    if (emptyRow) emptyRow.remove();
+    const row = document.createElement("tr");
+    const now = new Date();
+    const time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    row.innerHTML = `
+      <td class="mono">#${String(1000 + state.ticketCount)}</td>
+      <td>${vehicles[state.vehicleKey] ? vehicles[state.vehicleKey].label : state.vehicleKey}</td>
+      <td>${recipes[recipeSelect.value].name}</td>
+      <td class="mono">${t.netTon.toFixed(2)} t</td>
+      <td class="mono">${fmtUsd(t.total)}</td>
+      <td class="mono">${time}</td>
+      <td><span class="chip out">● Printed</span></td>
+    `;
+    ticketLog.prepend(row);
+    ticketCountLabel.textContent = `${state.ticketCount} ticket${state.ticketCount === 1 ? "" : "s"} this session`;
+    sayQuip("earl", earlTicketLines());
+
+    dayTotals.tons += t.netTon;
+    dayTotals.revenue += t.total;
+    renderDayStats();
+  });
+
+  // ---------- Crew / quirky characters ----------
+  const crew = {
+    earl:  { name: "Earl",  role: "Scale Operator · 31 yrs", color: "#5b84b8", icon: "👷" },
+    dez:   { name: "Dez",   role: "Gate Radio",               color: "#e3a826", icon: "📻" },
+    vee:   { name: "V.E.E.", role: "Batch Control AI",        color: "#3ecf7e", icon: "🤖" },
+    mochi: { name: "Mochi", role: "Yard Dog · QC",            color: "#e4495b", icon: "🐕" }
+  };
+
+  const dayTotals = { tons: 0, revenue: 0 };
+  const chatter = [];
+  const crewCards = el("crewCards");
+  const queueList = el("queueList");
+  const chatterLog = el("chatterLog");
+  const statTickets = el("statTickets"), statTons = el("statTons"), statRev = el("statRev");
+  const btnRadioCheck = el("btnRadioCheck");
+
+  function renderCrewCards(){
+    crewCards.innerHTML = Object.entries(crew).map(([id, c]) => `
+      <div class="crew-card">
+        <div class="crew-avatar" style="background:${c.color}33;">${c.icon}</div>
+        <div class="crew-body">
+          <div class="crew-name">${c.name} <span style="font-weight:400; color:var(--ink-faint); font-size:0.68rem;">${c.role}</span></div>
+          <div class="crew-bubble" id="bubble-${id}">…</div>
+        </div>
+      </div>
+    `).join("");
+  }
+  renderCrewCards();
+
+  function sayQuip(id, lines){
+    const line = Array.isArray(lines) ? lines[Math.floor(Math.random() * lines.length)] : lines;
+    const bubble = el("bubble-" + id);
+    if (bubble){
+      bubble.textContent = line;
+      bubble.classList.add("flash");
+      setTimeout(() => bubble.classList.remove("flash"), 500);
+    }
+    chatter.unshift({ who: crew[id].name, line, time: new Date() });
+    if (chatter.length > 8) chatter.pop();
+    renderChatter();
+  }
+
+  function renderChatter(){
+    if (!chatter.length){
+      chatterLog.innerHTML = `<div style="font-style:italic;">Quiet on the yard…</div>`;
+      return;
+    }
+    chatterLog.innerHTML = chatter.map(c => {
+      const t = c.time.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      return `<div><span class="ts">${t}</span><b>${c.who}:</b> ${c.line}</div>`;
+    }).join("");
+  }
+
+  const dezDriveInLines = (label) => [
+    `Copy, ${label} rolling onto the scale now.`,
+    `Got one coming in — ${label}.`,
+    `${label} on the pad, hold your count.`
+  ];
+  const dezDriveOutLines = () => [
+    "Clear to roll, gate's up.",
+    "Ticket's printed, send him through.",
+    "All yours, driver — watch the curb on the way out."
+  ];
+  const earlStableLines = () => [
+    "Scale's settled, reading clean.",
+    "Steady as she goes — good weight.",
+    "No jitter, we're solid here."
+  ];
+  const earlZeroLines = () => [
+    "Zeroing her out, give it a sec.",
+    "Taring up — back to zero in a moment.",
+    "Resetting the deck."
+  ];
+  const earlTicketLines = () => [
+    "Ticket's out, nice round number too.",
+    "Printed — that one's in the books.",
+    "There she goes, straight to the log."
+  ];
+  const veeStartLines = (recipeName) => [
+    `Beginning batch sequence: ${recipeName}.`,
+    `Loading recipe parameters for ${recipeName}.`,
+    `Batch cycle initiated — ${recipeName}.`
+  ];
+  const veeBinDoneLines = (binName) => [
+    `${binName} within tolerance.`,
+    `${binName} complete, proceeding.`,
+    `${binName} locked in.`
+  ];
+  const veeDoneLines = () => [
+    "Batch complete. All bins within tolerance.",
+    "Sequence finished — ready for discharge.",
+    "Batch totals confirmed, no faults logged."
+  ];
+  const mochiBarkLines = () => [
+    "Mochi gives two approving barks from the scale shack porch.",
+    "Mochi trots over to sniff the fresh batch. Seal of approval.",
+    "Mochi's tail is wagging — must be a clean batch."
+  ];
+  const radioMisc = () => [
+    "Dez: Radio check, radio check — y'all copy?",
+    "Earl: Coffee's on in the shack if anybody needs it.",
+    "V.E.E.: All systems nominal.",
+    "Mochi barks once, for no particular reason.",
+    "Dez: Looks like rain rolling in from the west, heads up.",
+    "Earl: Thirty-one years and this scale still surprises me some days."
+  ];
+
+  btnRadioCheck.addEventListener("click", () => {
+    const line = radioMisc()[Math.floor(Math.random() * radioMisc().length)];
+    const [who, ...rest] = line.split(": ");
+    chatter.unshift({ who, line: rest.join(": "), time: new Date() });
+    if (chatter.length > 8) chatter.pop();
+    renderChatter();
+  });
+
+  // ---------- Truck queue ----------
+  const truckRoster = [
+    { name: "Big Earl's rig", key: "T-114" },
+    { name: "The Silver Bullet", key: "T-203" },
+    { name: "Ol' Mixer #4", key: "T-087" },
+    { name: "Red Dog", key: "T-114" },
+    { name: "Night Owl", key: "T-203" },
+    { name: "Steady Freddy", key: "T-087" }
+  ];
+  let queue = [];
+
+  function refillQueue(){
+    if (queue.length >= 3) { renderQueue(); return; }
+    while (queue.length < 3){
+      const pick = truckRoster[Math.floor(Math.random() * truckRoster.length)];
+      queue.push({ ...pick, eta: 2 + Math.floor(Math.random() * 9) });
+    }
+    renderQueue();
+  }
+
+  function renderQueue(){
+    if (!queue.length){
+      queueList.innerHTML = `<div class="queue-empty">No trucks waiting.</div>`;
+      return;
+    }
+    queueList.innerHTML = queue.map((q, i) => `
+      <div class="queue-item" data-i="${i}">
+        <span class="qname">${q.name}</span>
+        <span class="qmeta">${q.key} · ~${q.eta} min</span>
+      </div>
+    `).join("");
+    queueList.querySelectorAll(".queue-item").forEach(item => {
+      item.addEventListener("click", () => {
+        const i = parseInt(item.dataset.i, 10);
+        const t = queue.splice(i, 1)[0];
+        vehicleSelect.value = t.key;
+        renderQueue();
+        if (!btnDriveIn.disabled) btnDriveIn.click();
+      });
+    });
+  }
+
+  function renderDayStats(){
+    statTickets.textContent = state.ticketCount;
+    statTons.textContent = dayTotals.tons.toFixed(1);
+    statRev.textContent = "$" + Math.round(dayTotals.revenue).toLocaleString();
+  }
+
+  // ---------- Live autoplay mode ----------
+  const btnLive = el("btnLive");
+  const consoleSub = el("consoleSub");
+  let liveRunning = false;
+
+  function wait(ms){ return new Promise(res => setTimeout(res, ms)); }
+
+  async function liveCycle(){
+    while (liveRunning){
+      const recipeKeys = Object.keys(recipes);
+      recipeSelect.value = recipeKeys[Math.floor(Math.random() * recipeKeys.length)];
+      buildBins();
+      await wait(600);
+      if (!liveRunning) break;
+
+      btnStartBatch.click();
+      await wait(4200);
+      if (!liveRunning) break;
+
+      refillQueue();
+      const firstQueueItem = queueList.querySelector(".queue-item");
+      if (firstQueueItem) firstQueueItem.click();
+      await wait(2200);
+      if (!liveRunning) break;
+
+      await wait(1200);
+      if (!liveRunning) break;
+      btnPrint.click();
+      await wait(1600);
+      if (!liveRunning) break;
+
+      if (!btnDriveOut.disabled) btnDriveOut.click();
+      await wait(1800);
+    }
+  }
+
+  btnLive.addEventListener("click", () => {
+    liveRunning = !liveRunning;
+    if (liveRunning){
+      btnLive.textContent = "■ Stop live mode";
+      btnLive.classList.remove("btn-amber");
+      btnLive.classList.add("btn-red");
+      consoleSub.textContent = "Live mode running — the demo is cycling itself through batches and tickets.";
+      liveCycle();
+    } else {
+      btnLive.textContent = "▶ Go live";
+      btnLive.classList.remove("btn-red");
+      btnLive.classList.add("btn-amber");
+      consoleSub.textContent = "Everything here is simulated. Drive a truck in, start a batch, print a ticket — or go live and watch it run itself.";
+    }
+  });
+
+  // ---------- Init ----------
+  buildBins();
+  refillQueue();
+  renderDayStats();
+  sayQuip("earl", "Morning — scale's warmed up and ready.");
+  sayQuip("dez", "Copy, standing by on the gate.");
+  sayQuip("vee", "Systems nominal.");
+  sayQuip("mochi", "🐾");
+
+})();
+</script>
+
+<script type="module">
+  const fields = ["vehicleSelect","recipeSelect","priceInput","mileInput"];
+  function snapshot(){
+    const data = {};
+    fields.forEach(id => {
+      const elx = document.getElementById(id);
+      if (elx) data[id] = elx.value;
+    });
+    return data;
+  }
+  function restore(data){
+    if (!data) return;
+    fields.forEach(id => {
+      const elx = document.getElementById(id);
+      if (elx && data[id] !== undefined) elx.value = data[id];
+    });
+  }
+  if (window.self?.claude){
+    window.self.claude.setHotReloadState?.(snapshot());
+    window.addEventListener("beforeunload", () => window.self.claude.setHotReloadState?.(snapshot()));
+    const restored = window.self.claude.getHotReloadState?.();
+    if (restored) restore(restored);
+  }
+</script>
+
 </body>
 </html>
